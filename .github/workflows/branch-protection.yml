@@ -1,0 +1,56 @@
+name: Branch Protection
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: |
+          cd backend && npm ci
+          cd ../frontend && npm ci
+      
+      - name: Run ESLint (Backend)
+        run: cd backend && npm run lint
+      
+      - name: Run ESLint (Frontend)
+        run: cd frontend && npm run lint
+      
+      - name: Run TypeScript check (Backend)
+        run: cd backend && npm run type-check || npx tsc --noEmit
+      
+      - name: Run TypeScript check (Frontend)
+        run: cd frontend && npm run type-check || npx tsc --noEmit
+      
+      - name: Run tests (Backend)
+        run: cd backend && npm test -- --coverage --watchAll=false
+      
+      - name: Run tests (Frontend)
+        run: cd frontend && npm test -- --coverage --watchAll=false
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Run npm audit (Backend)
+        run: cd backend && npm audit --audit-level=moderate
+      
+      - name: Run npm audit (Frontend)
+        run: cd frontend && npm audit --audit-level=moderate
+

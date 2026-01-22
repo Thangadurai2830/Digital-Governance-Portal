@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: digital-governance-redis-staging
+    volumes:
+      - redis_data_staging:/data
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongodb:
+    image: mongo:6
+    container_name: digital-governance-mongodb-staging
+    volumes:
+      - mongo_data_staging:/data/db
+      - mongo_config_staging:/data/configdb
+    environment:
+      MONGO_INITDB_DATABASE: digital-governance-staging
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: digital-governance-backend-staging
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=staging
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/digital-governance-staging
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    env_file:
+      - .env.staging
+    volumes:
+      - backend_uploads_staging:/app/uploads
+      - backend_logs_staging:/app/logs
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5000/api/v1/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=https://api.staging.example.gov.in/api/v1
+        - REACT_APP_ENV=staging
+    container_name: digital-governance-frontend-staging
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: digital-governance-nginx-staging
+    ports:
+      - "443:443"
+    volumes:
+      - ./docker/nginx-staging.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/ssl/staging:/etc/nginx/ssl:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mongo_data_staging:
+  mongo_config_staging:
+  backend_uploads_staging:
+  backend_logs_staging:
+  redis_data_staging:
+

@@ -1,0 +1,69 @@
+name: Code Quality Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        project: [backend, frontend]
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      
+      - name: Install dependencies
+        working-directory: ${{ matrix.project }}
+        run: npm ci
+      
+      - name: Run ESLint
+        working-directory: ${{ matrix.project }}
+        run: npm run lint || true
+      
+      - name: Run Prettier check
+        working-directory: ${{ matrix.project }}
+        run: npx prettier --check "src/**/*.{ts,tsx}" || true
+      
+      - name: Run TypeScript check
+        working-directory: ${{ matrix.project }}
+        run: npx tsc --noEmit || true
+      
+      - name: Run tests
+        working-directory: ${{ matrix.project }}
+        run: npm test -- --coverage --watchAll=false --passWithNoTests || true
+
+  security-audit:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        project: [backend, frontend]
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      
+      - name: Run npm audit
+        working-directory: ${{ matrix.project }}
+        run: npm audit --audit-level=moderate || true
+

@@ -1,0 +1,14 @@
+{
+    "ts-node": {
+        "files": true,
+        "transpileOnly": true
+    },
+    "watch": [
+        "src"
+    ],
+    "ext": "ts,json",
+    "ignore": [
+        "src/**/*.test.ts"
+    ],
+    "exec": "ts-node --transpile-only ./src/index.ts"
+}

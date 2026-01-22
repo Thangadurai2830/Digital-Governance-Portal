@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🚀 Running pre-push checks..."
+
+# Run full test suite
+echo "Running full test suite..."
+cd backend && npm test -- --coverage --watchAll=false || exit 1
+cd ../frontend && npm test -- --coverage --watchAll=false || exit 1
+cd ..
+
+# Run build check
+echo "Running build check..."
+cd backend && npm run build || exit 1
+cd ../frontend && npm run build || exit 1
+cd ..
+
+echo "✅ Pre-push checks passed!"
+
