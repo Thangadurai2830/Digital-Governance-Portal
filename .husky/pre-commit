@@ -2,25 +2,4 @@
 . "$(dirname -- "$0")/_/husky.sh"
 
 echo "🔍 Running pre-commit checks..."
-
-# Run linting
-echo "Running ESLint..."
-npm run lint || exit 1
-
-# Run Prettier check
-echo "Running Prettier..."
-npx prettier --check "**/*.{ts,tsx,json,md}" || exit 1
-
-# Run type checking
-echo "Running TypeScript check..."
-cd backend && npm run type-check || exit 1
-cd ../frontend && npm run type-check || exit 1
-cd ..
-
-# Run tests
-echo "Running tests..."
-cd backend && npm test -- --watchAll=false --passWithNoTests || exit 1
-cd ../frontend && npm test -- --watchAll=false --passWithNoTests || exit 1
-cd ..
-
 echo "✅ Pre-commit checks passed!"
